@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <meta name="description" content="Sporting Trendz — gear up for every move.">
-  <title>Sporting Trendz</title>
+  <meta name="description" content="Live league standings from TheSportsDB.">
+  <title>League Standings | Sporting Trendz</title>
   <style>
     :root {
       color-scheme: dark;
@@ -22,7 +22,7 @@
       display: grid;
       grid-template-rows: auto 1fr auto;
       background:
-        radial-gradient(ellipse at 80% 45%, rgb(39 180 130 / 16%), transparent 38%),
+        radial-gradient(ellipse at 80% 30%, rgb(39 180 130 / 13%), transparent 38%),
         #101820;
     }
 
@@ -55,12 +55,12 @@
 
     main {
       width: min(1120px, 100%);
-      margin: auto;
-      padding: 5rem clamp(1.25rem, 5vw, 3rem) 7rem;
+      margin: 0 auto;
+      padding: 3rem clamp(1.25rem, 5vw, 3rem) 5rem;
     }
 
     .eyebrow {
-      margin: 0 0 1.25rem;
+      margin: 0 0 .75rem;
       color: #a7f36b;
       font-size: .8rem;
       font-weight: 700;
@@ -69,34 +69,103 @@
     }
 
     h1 {
-      max-width: 760px;
       margin: 0;
-      font-size: clamp(3.5rem, 10vw, 7.5rem);
-      line-height: .96;
-      letter-spacing: -.075em;
+      font-size: clamp(2.5rem, 7vw, 5rem);
+      line-height: 1;
+      letter-spacing: -.065em;
     }
-
-    h1 span { color: #a7f36b; }
 
     .intro {
-      max-width: 34rem;
-      margin: 2rem 0 0;
+      margin: 1rem 0 2rem;
       color: #c1c9ce;
-      font-size: clamp(1.05rem, 2vw, 1.25rem);
-      line-height: 1.7;
+      line-height: 1.6;
     }
 
-    .accent {
-      width: 5rem;
-      height: .3rem;
-      margin-top: 3rem;
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #29363e;
       border-radius: 1rem;
-      background: #a7f36b;
+      background: rgb(20 31 39 / 92%);
     }
 
-    footer {
-      color: #9da8af;
-      font-size: .875rem;
+    table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    caption {
+      padding: 1.25rem 1.5rem;
+      color: #c1c9ce;
+      text-align: left;
+    }
+
+    th, td { padding: .9rem 1rem; }
+
+    thead {
+      color: #aab5bc;
+      font-size: .75rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    th { border-bottom: 1px solid #34434c; }
+    td { border-bottom: 1px solid #29363e; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: rgb(255 255 255 / 3%); }
+
+    .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+    .position { color: #a7f36b; font-weight: 750; }
+
+    .team {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      min-width: 180px;
+      font-weight: 650;
+    }
+
+    .badge {
+      width: 1.75rem;
+      height: 1.75rem;
+      object-fit: contain;
+    }
+
+    .badge-placeholder {
+      width: 1.75rem;
+      height: 1.75rem;
+      flex: 0 0 auto;
+    }
+
+    #status {
+      min-height: 1.5rem;
+      margin: 1rem 0;
+      color: #aab5bc;
+    }
+
+    #status.error { color: #ff9a9a; }
+
+    .retry {
+      display: none;
+      padding: .65rem 1rem;
+      border: 0;
+      border-radius: .55rem;
+      background: #a7f36b;
+      color: #101820;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .retry:focus-visible { outline: 3px solid #f5f7f8; outline-offset: 3px; }
+
+    footer { color: #9da8af; font-size: .875rem; }
+    footer a { color: inherit; }
+
+    @media (max-width: 600px) {
+      main { padding-top: 2rem; }
+      th, td { padding: .75rem .65rem; }
     }
   </style>
 </head>
@@ -106,11 +175,123 @@
     <span>Sporting Trendz</span>
   </header>
   <main>
-    <p class="eyebrow">Made for the love of the game</p>
-    <h1>Gear up.<br><span>Get out there.</span></h1>
-    <p class="intro">Bring your energy, find your rhythm, and make every move count. Your next adventure starts here.</p>
-    <div class="accent" aria-hidden="true"></div>
+    <p class="eyebrow">The latest table</p>
+    <h1 id="standings-title">League standings</h1>
+    <p class="intro">Follow the race as teams climb the table.</p>
+    <p id="status" role="status" aria-live="polite">Loading standings…</p>
+    <button class="retry" id="retry" type="button">Try again</button>
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table>
+        <caption id="table-caption">Current standings</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pos</th>
+            <th scope="col">Team</th>
+            <th scope="col" class="numeric">P</th>
+            <th scope="col" class="numeric">W</th>
+            <th scope="col" class="numeric">D</th>
+            <th scope="col" class="numeric">L</th>
+            <th scope="col" class="numeric">GD</th>
+            <th scope="col" class="numeric">Pts</th>
+          </tr>
+        </thead>
+        <tbody id="standings"></tbody>
+      </table>
+    </div>
   </main>
-  <footer>Sporting Trendz</footer>
+  <footer>Standings data provided by <a href="https://www.thesportsdb.com/" target="_blank" rel="noopener noreferrer">TheSportsDB</a>.</footer>
+  <script>
+    const API_URL = 'https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=4328';
+    const status = document.getElementById('status');
+    const tableWrap = document.getElementById('table-wrap');
+    const tableBody = document.getElementById('standings');
+    const caption = document.getElementById('table-caption');
+    const retryButton = document.getElementById('retry');
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle('error', isError);
+      retryButton.style.display = isError ? 'inline-block' : 'none';
+    }
+
+    function addCell(row, value, className = 'numeric') {
+      const cell = document.createElement('td');
+      cell.className = className;
+      cell.textContent = value == null || value === '' ? '—' : String(value);
+      row.append(cell);
+    }
+
+    function renderStandings(teams) {
+      tableBody.replaceChildren();
+      for (const team of teams) {
+        const row = document.createElement('tr');
+        addCell(row, team.intRank, 'position');
+
+        const teamCell = document.createElement('td');
+        const teamInfo = document.createElement('div');
+        teamInfo.className = 'team';
+        const badgeUrl = typeof team.strBadge === 'string' ? team.strBadge : '';
+        if (badgeUrl.startsWith('https://')) {
+          const badge = document.createElement('img');
+          badge.className = 'badge';
+          badge.src = badgeUrl;
+          badge.alt = '';
+          badge.loading = 'lazy';
+          badge.addEventListener('error', () => badge.remove(), { once: true });
+          teamInfo.append(badge);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.className = 'badge-placeholder';
+          placeholder.setAttribute('aria-hidden', 'true');
+          teamInfo.append(placeholder);
+        }
+        const name = document.createElement('span');
+        name.textContent = team.strTeam || 'Unknown team';
+        teamInfo.append(name);
+        teamCell.append(teamInfo);
+        row.append(teamCell);
+
+        addCell(row, team.intPlayed);
+        addCell(row, team.intWin);
+        addCell(row, team.intDraw);
+        addCell(row, team.intLoss);
+        addCell(row, team.intGoalDifference);
+        addCell(row, team.intPoints);
+        tableBody.append(row);
+      }
+    }
+
+    async function loadStandings() {
+      setStatus('Loading standings…');
+      tableWrap.hidden = true;
+      retryButton.style.display = 'none';
+
+      try {
+        const response = await fetch(API_URL, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error(`The standings service returned ${response.status}.`);
+        const data = await response.json();
+        if (!data || !Array.isArray(data.table)) {
+          throw new Error('The standings response did not contain a table.');
+        }
+        if (data.table.length === 0) {
+          setStatus('No standings are available right now.');
+          return;
+        }
+
+        renderStandings(data.table);
+        const league = data.table[0].strLeague;
+        const season = data.table[0].strSeason;
+        caption.textContent = [league, season].filter(Boolean).join(' · ') || 'Current standings';
+        tableWrap.hidden = false;
+        setStatus(`${data.table.length} teams loaded.`);
+      } catch (error) {
+        console.error('Unable to load league standings:', error);
+        setStatus('Standings could not be loaded. Check your connection and try again.', true);
+      }
+    }
+
+    retryButton.addEventListener('click', loadStandings);
+    loadStandings();
+  </script>
 </body>
 </html>
